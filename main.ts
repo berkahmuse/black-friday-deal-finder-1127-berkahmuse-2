@@ -10,7 +10,7 @@
 // Local check:  mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 // The grader runs it with /output as the target instead.
 
-import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildDossier } from "./vendor/makefun-frontend.ts";
@@ -21,8 +21,13 @@ const appDir = join(root, "app");
 const shotsDir = join(root, "screenshots");
 
 // Start from a clean output directory so a stale file can never leak in.
-rmSync(outDir, { recursive: true, force: true });
+// Clear only its contents, never the directory itself: the grader mounts
+// /output as a volume, and removing a mount point fails with EBUSY
+// (rmSync on it throws "Device or resource busy" and exits 1).
 mkdirSync(outDir, { recursive: true });
+for (const entry of readdirSync(outDir)) {
+  rmSync(join(outDir, entry), { recursive: true, force: true });
+}
 
 cpSync(appDir, join(outDir, "app"), { recursive: true });
 mkdirSync(join(outDir, "screenshots"), { recursive: true });
